@@ -38,7 +38,8 @@ async function createBooking(page: Page, passengerName: string): Promise<string>
 
   const responsePromise = page.waitForResponse(
     (response) =>
-      response.url().includes("/api/bookings") && response.request().method() === "POST",
+      new URL(response.url()).pathname === "/api/bookings" &&
+      response.request().method() === "POST",
   );
 
   await page.getByRole("button", { name: "Confirm Economy booking" }).click();
@@ -56,7 +57,8 @@ async function createBooking(page: Page, passengerName: string): Promise<string>
 
 async function getBookingHistory(page: Page) {
   const responsePromise = page.waitForResponse(
-    (response) => response.url().includes("/api/bookings") && response.request().method() === "GET",
+    (response) =>
+      new URL(response.url()).pathname === "/api/bookings" && response.request().method() === "GET",
   );
 
   await page.goto("/bookings");
@@ -72,10 +74,10 @@ async function getBookingHistory(page: Page) {
 test.describe("Passenger booking ownership isolation", () => {
   test("passengers can only see their own bookings", async ({ browser }) => {
     const contextA = await browser.newContext({
-      baseURL: "http://localhost:3000",
+      baseURL: process.env.AIRHIVE_E2E_URL ?? "http://localhost:3000",
     });
     const contextB = await browser.newContext({
-      baseURL: "http://localhost:3000",
+      baseURL: process.env.AIRHIVE_E2E_URL ?? "http://localhost:3000",
     });
 
     try {
@@ -113,12 +115,6 @@ test.describe("Passenger booking ownership isolation", () => {
       await expect(pageA.locator("article").filter({ hasText: pnrA })).toBeVisible();
 
       await expect(pageA.locator("article").filter({ hasText: pnrB })).toHaveCount(0);
-
-      console.log("[PASSENGER OWNERSHIP ISOLATION]", {
-        passengerA: pnrA,
-        passengerB: pnrB,
-        result: "PASS",
-      });
     } finally {
       await contextA.close();
       await contextB.close();
