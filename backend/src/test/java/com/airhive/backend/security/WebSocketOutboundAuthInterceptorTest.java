@@ -290,14 +290,26 @@ class WebSocketOutboundAuthInterceptorTest {
                 accessor.getMessageHeaders());
     }
 
+    @Test
+    void expiredSessionLosesBothSubscriptions() {
+        mockSessionRegistry(createAuthentication(Role.VIEWER, Instant.now().minusSeconds(1)));
+        for (String destination : List.of("/topic/flights", "/topic/notifications/10")) {
+            assertNull(interceptor.preSend(createOutboundMessage(destination, SESSION_ID), channel));
+        }
+    }
+
     private JwtAuthenticationToken createAuthentication(Role role) {
+        return createAuthentication(role, Instant.now().plusSeconds(3600));
+    }
+
+    private JwtAuthenticationToken createAuthentication(Role role, Instant expiry) {
         Jwt jwt = Jwt.withTokenValue("test-token")
                 .header("alg", "HS256")
                 .subject("user")
                 .claim("userId", USER_ID)
                 .claim("role", role.name())
-                .issuedAt(Instant.now())
-                .expiresAt(Instant.now().plusSeconds(3600))
+                .issuedAt(expiry.minusSeconds(3600))
+                .expiresAt(expiry)
                 .build();
 
         return new JwtAuthenticationToken(

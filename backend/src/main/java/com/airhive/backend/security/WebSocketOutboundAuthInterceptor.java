@@ -2,6 +2,7 @@
 package com.airhive.backend.security;
 
 import java.security.Principal;
+import java.time.Instant;
 import java.util.Set;
 
 import org.springframework.context.annotation.Lazy;
@@ -119,6 +120,9 @@ public class WebSocketOutboundAuthInterceptor implements ChannelInterceptor {
         }
 
         Jwt jwt = authentication.getToken();
+        if (jwt.getExpiresAt() == null || !jwt.getExpiresAt().isAfter(Instant.now())) {
+            return null;
+        }
 
         String username = jwt.getSubject();
         String roleClaim = jwt.getClaimAsString("role");
