@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ function LoginPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
 
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -51,10 +53,11 @@ function LoginPage() {
           </CardHeader>
 
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form method="post" onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="username">Username</Label>
                 <Input
+                  disabled={!ready}
                   id="username"
                   name="username"
                   type="text"
@@ -69,6 +72,7 @@ function LoginPage() {
               <div className="space-y-2">
                 <Label htmlFor="password">Password</Label>
                 <Input
+                  disabled={!ready}
                   id="password"
                   name="password"
                   type="password"
@@ -86,7 +90,7 @@ function LoginPage() {
                 </p>
               )}
 
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
+              <Button type="submit" className="w-full" disabled={!ready || isSubmitting}>
                 {isSubmitting ? "Signing in..." : "Sign in"}
               </Button>
 

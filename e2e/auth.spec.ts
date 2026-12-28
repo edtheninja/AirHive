@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 const ADMIN_USERNAME = "admin";
-const ADMIN_PASSWORD = "AirHiveAdmin123!";
+const ADMIN_PASSWORD = process.env.AIRHIVE_E2E_ADMIN_PASSWORD ?? "AirHiveAdmin123!";
 
 async function loginAsAdmin(page: import("@playwright/test").Page) {
   await page.goto("/login");
@@ -121,4 +121,22 @@ test.describe("Passenger manifest", () => {
     await expect(page.getByText("PX-9000")).toBeVisible();
     await expect(page.getByText("Aarav Sharma")).toBeVisible();
   });
+});
+
+test("credentials cannot be submitted before hydration", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: process.env.AIRHIVE_E2E_URL ?? "http://localhost:3000",
+    javaScriptEnabled: false,
+  });
+  try {
+    const page = await context.newPage();
+    for (const path of ["/login", "/signup"]) {
+      await page.goto(path);
+      await expect(page.locator("form")).toHaveAttribute("method", "post");
+      await expect(page.locator("#password")).toBeDisabled();
+      await expect(page.locator('button[type="submit"]')).toBeDisabled();
+    }
+  } finally {
+    await context.close();
+  }
 });

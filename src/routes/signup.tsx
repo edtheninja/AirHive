@@ -1,4 +1,4 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ function SignupPage() {
   const navigate = useNavigate();
   const { signup } = useAuth();
 
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -60,17 +62,16 @@ function SignupPage() {
           <CardHeader className="space-y-2">
             <CardTitle className="text-2xl">Create your AirHive account</CardTitle>
 
-            <CardDescription>
-              Create a passenger account for AirHive.
-            </CardDescription>
+            <CardDescription>Create a passenger account for AirHive.</CardDescription>
           </CardHeader>
 
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form method="post" onSubmit={handleSubmit} className="space-y-5">
               <div className="space-y-2">
                 <Label htmlFor="username">Username</Label>
 
                 <Input
+                  disabled={!ready}
                   id="username"
                   name="username"
                   type="text"
@@ -87,6 +88,7 @@ function SignupPage() {
                 <Label htmlFor="password">Password</Label>
 
                 <Input
+                  disabled={!ready}
                   id="password"
                   name="password"
                   type="password"
@@ -104,6 +106,7 @@ function SignupPage() {
                 <Label htmlFor="confirm-password">Confirm password</Label>
 
                 <Input
+                  disabled={!ready}
                   id="confirm-password"
                   name="confirm-password"
                   type="password"
@@ -123,7 +126,7 @@ function SignupPage() {
                 </p>
               )}
 
-              <Button type="submit" className="w-full" disabled={isSubmitting}>
+              <Button type="submit" className="w-full" disabled={!ready || isSubmitting}>
                 {isSubmitting ? "Creating account..." : "Create account"}
               </Button>
 
