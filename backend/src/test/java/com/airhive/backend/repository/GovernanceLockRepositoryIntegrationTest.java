@@ -1,6 +1,17 @@
 package com.airhive.backend.repository;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.airhive.backend.config.PasswordConfig;
+import com.airhive.backend.dto.CreateUserRequest;
+import com.airhive.backend.dto.UpdateUserRoleRequest;
+import com.airhive.backend.dto.UpdateUserStatusRequest;
+import com.airhive.backend.entity.Role;
+import com.airhive.backend.exception.LastAdminException;
+import com.airhive.backend.service.UserManagementService;
+import org.springframework.context.annotation.Import;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,6 +41,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @DataJpaTest
+@Import({UserManagementService.class, PasswordConfig.class})
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Testcontainers
 class GovernanceLockRepositoryIntegrationTest {
@@ -171,5 +183,51 @@ class GovernanceLockRepositoryIntegrationTest {
 
         assertEquals(1L, lock.getId());
         assertTrue(governanceLockRepository.existsById(1L));
+    }
+
+    @Test
+    @Timeout(30)
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void governanceSurvivesCompetingAdminChanges(@Autowired UserManagementService service,
+            @Autowired AppUserRepository users, @Autowired UserAuditLogRepository audit,
+            @Autowired PasswordEncoder encoder) throws Exception {
+        String password = java.util.UUID.randomUUID().toString();
+        assertThrows(IllegalArgumentException.class, () -> service.bootstrapAdmin("first", "short"));
+        service.bootstrapAdmin("first", password);
+        assertThrows(IllegalStateException.class, () -> service.bootstrapAdmin("repeat", password));
+        var first = users.findByUsername("first").orElseThrow();
+        assertTrue(encoder.matches(password, first.getPassword()));
+        var second = service.createUser(first.getId(), new CreateUserRequest("second", password, Role.ADMIN));
+        var disable = new UpdateUserStatusRequest(false);
+        var demote = new UpdateUserRoleRequest(Role.VIEWER);
+        assertThrows(LastAdminException.class, () -> service.updateUserStatus(first.getId(), first.getId(), disable));
+        assertThrows(LastAdminException.class, () -> service.updateUserRole(first.getId(), first.getId(), demote));
+
+        var start = new CountDownLatch(1);
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var a = pool.submit(() -> attempt(start,
+                    () -> service.updateUserStatus(first.getId(), second.id(), disable)));
+            var b = pool.submit(() -> attempt(start,
+                    () -> service.updateUserRole(second.id(), first.getId(), demote)));
+            start.countDown();
+            assertTrue(a.get() ^ b.get());
+        }
+        assertEquals(1, users.countByRoleAndEnabledTrue(Role.ADMIN));
+        var entries = audit.findAll();
+        assertEquals(3, entries.size());
+        assertTrue(entries.stream().allMatch(entry -> entry.getCreatedAt() != null
+                && entry.getTargetUserId() != null && entry.getNewValue() != null
+                && (entry.getActorUserId() != null || entry.getAction().equals("ADMIN_BOOTSTRAPPED"))));
+    }
+
+    private boolean attempt(CountDownLatch start, Runnable change) throws InterruptedException {
+        start.await();
+        try {
+            change.run();
+            return true;
+        } catch (IllegalStateException denied) {
+            assertEquals("Only an enabled administrator can perform user governance.", denied.getMessage());
+            return false;
+        }
     }
 }

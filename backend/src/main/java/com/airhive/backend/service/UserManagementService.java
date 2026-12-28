@@ -49,6 +49,31 @@ public class UserManagementService {
                 .toList();
     }
 
+    // Invoked only by the pilot startup runner. No HTTP route.
+    @Transactional
+    public void bootstrapAdmin(String username, String password) {
+        acquireGovernanceLock();
+        if (appUserRepository.existsByRole(Role.ADMIN)
+                || userAuditLogRepository.existsByAction("ADMIN_BOOTSTRAPPED")) {
+            throw new IllegalStateException("Administrator bootstrap is closed.");
+        }
+        if (!username.matches("[A-Za-z0-9_.-]{3,100}") || password.isBlank()
+                || password.length() < 20 || password.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72) {
+            throw new IllegalArgumentException("Invalid pilot administrator credentials.");
+        }
+        if (appUserRepository.existsByUsername(username)) {
+            throw new IllegalStateException("Bootstrap requires an unused username.");
+        }
+        AppUser admin = new AppUser();
+        admin.setUsername(username);
+        admin.setPassword(passwordEncoder.encode(password));
+        admin.setRole(Role.ADMIN);
+        admin.setEnabled(true);
+        AppUser saved = appUserRepository.saveAndFlush(admin);
+        userAuditLogRepository.save(new UserAuditLog(null, saved.getId(),
+                "ADMIN_BOOTSTRAPPED", null, "actor=system,role=ADMIN,enabled=true"));
+    }
+
     @Transactional
     public UserResponse createUser(Long actorUserId, CreateUserRequest request) {
         acquireGovernanceLock();
@@ -97,7 +122,7 @@ public class UserManagementService {
         if (target.isEnabled()
                 && previousRole == Role.ADMIN
                 && newRole != Role.ADMIN) {
-            ensureAnotherEnabledAdminRemains();
+            checkAdminRemoval(actorUserId, userId);
         }
 
         target.setRole(newRole);
@@ -133,7 +158,7 @@ public class UserManagementService {
         if (target.getRole() == Role.ADMIN
                 && previousStatus
                 && !newStatus) {
-            ensureAnotherEnabledAdminRemains();
+            checkAdminRemoval(actorUserId, userId);
         }
 
         target.setEnabled(newStatus);
@@ -179,13 +204,16 @@ public class UserManagementService {
                         "User not found with id: " + userId));
     }
 
-    private void ensureAnotherEnabledAdminRemains() {
+    private void checkAdminRemoval(Long actorUserId, Long userId) {
         long enabledAdmins =
                 appUserRepository.countByRoleAndEnabledTrue(Role.ADMIN);
 
         if (enabledAdmins <= 1) {
             throw new LastAdminException(
                     "The last enabled administrator cannot be demoted or disabled.");
+        }
+        if (actorUserId.equals(userId)) {
+            throw new LastAdminException("Another administrator must change your access.");
         }
     }
 

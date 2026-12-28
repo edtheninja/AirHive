@@ -1350,47 +1350,36 @@ previous application version. Verified staff accounts must be restored
 to `VIEWER` by an administrator after deployment. Review existing
 accounts before performing that restoration.
 
-## Initial administrator and production bootstrap
+## Pilot administrator provisioning
 
-The uploaded codebase contains `DevAdminSeeder`, which is active only
-under the Spring `dev` profile. It creates a local development
-administrator when one does not already exist. Its current development
-credential is hardcoded in source (`admin` / `AirHiveAdmin123!`). This
-is a development convenience only: do not use it in a deployed
-environment, do not reuse the credential, and rotate it if it has ever
-been exposed outside a disposable local environment. The hardcoded
-development credential should be replaced with externally supplied
-configuration.
+Use a dedicated database and the Spring `pilot` profile. Set
+`AIRHIVE_DB_URL`, `AIRHIVE_DB_USERNAME`, `AIRHIVE_DB_PASSWORD` and a unique
+`AIRHIVE_JWT_SECRET` through the deployment secret store. Use an isolated
+Redis instance. Keep traffic closed until startup completes. Never deploy
+the dev profile or copy its seeded accounts into the pilot.
 
-The project does not yet contain a production-grade first-administrator
-bootstrap workflow. Production provisioning must use a one-time
-controlled process (for example, a deployment-time bootstrap secret or a
-secured operator-run command) and must not add an admin role to public
-signup. Once the first administrator exists, that administrator can
-create additional admins through the admin-protected `/api/users` API.
+1. For the first startup only, supply `AIRHIVE_BOOTSTRAP_USERNAME` (3–100
+   letters, digits, dots, underscores or hyphens) and
+   `AIRHIVE_BOOTSTRAP_PASSWORD_FILE` pointing to a private mounted file.
+   Generate a unique random password of 32 ASCII characters. Trailing
+   whitespace is removed. The service requires at least 20 characters
+   and at most 72 UTF-8 bytes.
+2. Verify the system ADMIN_BOOTSTRAPPED event in user_audit_log and
+   sign in. Remove both settings and unmount the file before restarting.
+   Existing admin accounts, including disabled ones, or a previous bootstrap
+   event close bootstrap. A repeat attempt aborts startup. Never delete
+   audit records to reopen it. Recover access through an existing enabled
+   administrator or the tested database recovery process.
+3. Provision a second administrator through the protected users API.
+   An administrator cannot disable or demote themselves. Ask another
+   enabled administrator to make the change. Role and status writes share
+   a database lock and cannot remove the last enabled administrator.
 
-## Operational safeguards still required
-
-The user-management workflow is implemented and covered by automated
-tests. The following production identity-governance safeguards remain
-outstanding:
-
--   A one-time, secure initial-admin bootstrap procedure with no
-    hardcoded production credentials.
--   Protection against an administrator demoting or disabling their own
-    account unintentionally.
--   Protection against removing or disabling the last enabled
-    administrator.
--   Audit records for account creation, role changes, and account
-    enable/disable actions, including actor and timestamp.
--   A dedicated, role-protected User Management interface for authorized
-    administrators. (Implemented.)
--   Appropriate credential delivery and password-reset/invitation flows
-    for staff accounts.
-
-Until these safeguards and the frontend workflow are implemented, treat
-administrator provisioning as a controlled backend operation rather than
-a finished self-service admin console.
+The admin console at /users supports user review and role changes.
+Successful governance changes and their resulting values are recorded
+transactionally with actor, target and time. The startup runner is the
+system actor and has no account ID. No-op requests create no change record.
+Staff credential delivery, invitation and password reset remain open.
 
 ------------------------------------------------------------------------
 
@@ -1526,9 +1515,9 @@ git push origin main
 
   Admin User Management frontend      ✅ Complete
 
-  Secure initial-admin bootstrap      🛠️ Pending
+  Secure initial-admin bootstrap      ✅ Pilot
 
-  Admin lifecycle safeguards and      🛠️ Pending
+  Admin lifecycle safeguards and      ✅ Pilot
   audit history                       
 
   Passenger self-service booking      ✅ Complete
@@ -1721,10 +1710,10 @@ git push origin main
 -   [x] Passenger ownership migration for bookings and passenger records
 -   [x] Passenger-scoped booking and passenger reads
 -   [x] Admin-protected user provisioning and role/status APIs
--   [ ] Secure initial-admin bootstrap procedure
--   [ ] Last-admin and self-demotion safeguards
--   [ ] Audit history for user and role changes
--   [ ] Admin User Management frontend
+-   [x] Secure initial-admin bootstrap procedure
+-   [x] Last-admin and self-demotion safeguards
+-   [x] Audit history for user and role changes
+-   [x] Admin User Management frontend
 
 ## Phase 11 --- Advanced Flight Operations
 
@@ -2317,8 +2306,7 @@ signup, a dedicated dashboard, self-service flight booking, PNR
 confirmation, and ownership-isolated booking access. Administrators can
 view registered users and manage account roles through the frontend and
 protected backend APIs. Remaining identity-management work includes
-secure initial-admin bootstrap, administrator lifecycle safeguards, and
-audit history.
+staff invitation, secure credential delivery and password reset.
 
 The broader development focus remains:
 
