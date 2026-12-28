@@ -1,0 +1,5 @@
+spring:
+  datasource:
+    url: ${AIRHIVE_DB_URL}
+    username: ${AIRHIVE_DB_USERNAME}
+    password: ${AIRHIVE_DB_PASSWORD}

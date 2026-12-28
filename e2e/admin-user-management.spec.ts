@@ -1,11 +1,11 @@
 import { test, expect, type Page, type Browser } from "@playwright/test";
 
 const ADMIN_USERNAME = "admin";
-const ADMIN_PASSWORD = "AirHiveAdmin123!";
+const ADMIN_PASSWORD = process.env.AIRHIVE_E2E_ADMIN_PASSWORD ?? "AirHiveAdmin123!";
 
 async function createPassenger(browser: Browser, username: string) {
   const context = await browser.newContext({
-    baseURL: "http://localhost:3000",
+    baseURL: process.env.AIRHIVE_E2E_URL ?? "http://localhost:3000",
   });
 
   const page = await context.newPage();
@@ -107,17 +107,17 @@ test.describe("Admin user management", () => {
     await expect(page).toHaveURL(/\/$/);
 
     // Passenger must also be denied by the backend API.
-    const apiStatus = await page.evaluate(async () => {
+    const apiStatus = await page.evaluate(async (api) => {
       const session = JSON.parse(localStorage.getItem("airhive_auth") ?? "{}");
 
-      const response = await fetch("http://localhost:8080/api/users", {
+      const response = await fetch(`${api}/users`, {
         headers: {
           Authorization: `Bearer ${session.token}`,
         },
       });
 
       return response.status;
-    });
+    }, process.env.VITE_API_BASE_URL ?? "http://localhost:8080/api");
 
     expect(apiStatus).toBe(403);
   });

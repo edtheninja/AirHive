@@ -41,7 +41,8 @@ test.describe("Passenger flight booking", () => {
     // Observe the booking API response.
     const bookingResponsePromise = page.waitForResponse(
       (response) =>
-        response.url().includes("/api/bookings") && response.request().method() === "POST",
+        new URL(response.url()).pathname === "/api/bookings" &&
+        response.request().method() === "POST",
     );
 
     await page.getByRole("button", { name: "Confirm Economy booking" }).click();
@@ -94,12 +95,5 @@ test.describe("Passenger flight booking", () => {
     await expect(savedBooking).toBeVisible();
     await expect(savedBooking).toContainText(pnr);
     await expect(savedBooking).toContainText("Confirmed");
-
-    console.log("[PASSENGER BOOKING PERSISTENCE E2E]", { pnr });
-
-    console.log("[PASSENGER BOOKING E2E]", {
-      pnr,
-      apiStatus: bookingResponse.status(),
-    });
   });
 });

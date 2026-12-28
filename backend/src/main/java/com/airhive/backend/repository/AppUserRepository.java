@@ -17,4 +17,5 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     long countByRoleAndEnabledTrue(Role role);
 
     List<AppUser> findByRoleInAndEnabledTrue(Collection<Role> roles);
+    boolean existsByRole(Role role);
 }

@@ -12,7 +12,7 @@ import com.airhive.backend.entity.Role;
 import com.airhive.backend.repository.AppUserRepository;
 
 @Configuration
-@Profile("dev")
+@Profile("dev & !pilot")
 public class DevPassengerUserSeeder {
 
     @Bean
