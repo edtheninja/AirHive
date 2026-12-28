@@ -48,3 +48,27 @@ From the repository root, npx --no-install tsc --noEmit and npm run build passed
 With Docker Desktop available, mvn -o test from backend passed all 432
 tests with zero skips, including the PostgreSQL 18.6 V1 upgrade fixture.
 Playwright, recovery and pilot governance validation remain open.
+
+## A04 read-only rehearsal
+
+From backend with Docker running, run
+`mvn -Dtest=PassengerOwnershipMigrationTest,BookingControllerIntegrationTest test`.
+All seven tests passed. The synthetic V1 to V4 upgrade includes one legacy
+PNR whose date, label and null ownership and flight link survive unchanged.
+The mapping fixture adds two flights and two confirmed bookings for one
+owner. Running [the query](../../backend/src/test/resources/phase16-mapping.sql)
+twice gave identical results. Both linked bookings retain the same owner
+and share a conflicting label. One has a date mismatch. One flight has no
+bookings. One unowned booking remains unmatched despite matching flight
+text and date. No row qualifies for automatic physical seat assignment.
+
+For a sanitized V4 copy use a read-only connection. Count distinct leg IDs
+and booking IDs separately because the result includes empty flights and
+repeats flights with multiple bookings. Restrict row-level results to staff.
+These fixture counts do not describe a deployed database.
+
+Proposed V5 scope is additive airport zone metadata and nullable original
+service dates keyed by existing flight IDs. Keep the global number constraint
+until all number lookups support dated occurrences. Require verified source
+zones before backfill. Seat allocation and ambiguous links require separate
+review. No schema change, backfill or restore has been performed here.
