@@ -72,3 +72,75 @@ service dates keyed by existing flight IDs. Keep the global number constraint
 until all number lookups support dated occurrences. Require verified source
 zones before backfill. Seat allocation and ambiguous links require separate
 review. No schema change, backfill or restore has been performed here.
+
+## Phase 16 verification at 4d3a4db
+
+The sections above describe the starting checkout and first mapping experiment.
+The following results supersede the open checks for the synthetic baseline.
+All commands ran on macOS arm64 with Java 26, Maven 3.9.16, Node 24.14.0,
+Playwright 1.65.0, PostgreSQL 18.4 locally and 18.6 in Testcontainers,
+and local Redis 8.10.1. Use the project JDK 26 for a clean compile.
+The initial JDK 27 run reused build output and its compiler failed on a rebuild.
+
+| Gate | Result | Evidence |
+| --- | --- | --- |
+| G1 regression | Passed | 435 Maven tests, zero errors, failures or skips. TypeScript and production build passed. |
+| G1 browser | Passed | Nine Chromium tests on Vite, including public signup, role persistence, passenger denial, PNR persistence, reciprocal booking isolation and inert credential forms before hydration. |
+| G2 migration | Passed on synthetic records | Fresh V4 and populated V1 upgraded through V4 reached readiness. Two staging passes preserved all four PNRs, owners, links, dates, statuses and labels. |
+| G2 recovery | Passed on synthetic records | Restored a custom PostgreSQL dump to a separate database, restarted without bootstrap credentials and compared source and disposition exports. |
+
+### Access and governance findings
+
+- Public signup grants passenger access. Booking reads are scoped to the
+  authenticated owner. There is no booking edit or cancellation endpoint
+  in V4. SecurityConfigIntegrationTest covers viewer write denial.
+  AuthIntegrationTest expects HTTP 401 after disabling an existing session,
+  despite the older test name suggesting the opposite.
+- Flight events are staff-only. NotificationWebSocketService sends
+  NotificationResponseDTO to /topic/notifications/{userId} with id, userId,
+  type, title, message, severity, relatedEntityType, relatedEntityId, read,
+  createdAt and readAt. Inbound and outbound interceptor tests cover private
+  delivery and stale access. Expired sessions now lose protected delivery.
+  The live reconnect and usability exercises in G7 remain part of R1.
+- Admin console, one-time pilot provisioning, last-admin safeguards,
+  self-protection and successful change auditing are verified for this
+  scope. GovernanceLockRepositoryIntegrationTest checks a repeat bootstrap,
+  both self-removal operations, two competing changes, one remaining enabled
+  admin and three committed audit records. The system bootstrap has a null
+  actor ID and records the system actor in the outcome. The browser suite
+  uses a generated admin secret. See [pilot setup](../../README.md#pilot-administrator-provisioning).
+
+### Reproduction and recovery
+
+Start Docker Desktop and install the repository dependencies and Playwright
+Chromium. Put PostgreSQL 18 server and client tools, Redis, OpenSSL, Python 3,
+curl and Java 26 on PATH. Run from the repository root as a non-root user.
+Use a clean shell without external Spring or database overrides.
+
+```sh
+(cd backend && mvn clean test && mvn -DskipTests package)
+npx tsc --noEmit
+npm run build
+bash scripts/phase16-rehearsal.sh
+```
+
+The [rehearsal](../../scripts/phase16-rehearsal.sh) uses new loopback services
+and deletes its temporary cluster and backup on exit. It stops API writes,
+exports source rows, stages the read-only mapping twice and compares the
+exports. The [reconciliation](../../scripts/phase16-reconcile.sql) records
+three owned linked bookings and one unowned unlinked legacy booking.
+The legacy row stays restricted. All four require seat review and the
+flight needs time basis verification. No timestamps or labels are converted.
+
+For an isolated restore, stop writes to the rehearsal database, take a
+custom-format pg_dump, create an empty database, then use pg_restore with
+--exit-on-error and --single-transaction. Point a single pilot process at the
+restored database with bootstrap settings removed. Check readiness and compare
+the same ordered exports and review records before reopening access. On a
+difference, keep sales closed and retain the source. For any later deployment
+reconcile writes since the backup before considering cutover.
+
+This verifies a staging backfill only. No customer database was accessed.
+Verify source time zones and seat semantics on an authorized sanitized copy
+before any real conversion. The proposed V5 and inventory changes remain
+outside this phase.
