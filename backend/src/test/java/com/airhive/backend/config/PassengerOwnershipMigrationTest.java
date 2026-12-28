@@ -17,7 +17,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
- * Exercises the V1 -> V2 upgrade path with representative pre-existing data.
+ * Exercises the V1 -> latest upgrade path with representative pre-existing data.
  * Existing records remain intact and unassigned until an explicit ownership
  * reconciliation is performed.
  */
@@ -85,7 +85,7 @@ class PassengerOwnershipMigrationTest {
 
             try (Statement statement = connection.createStatement();
                     ResultSet result = statement.executeQuery("""
-                            SELECT b.user_id,
+                            SELECT b.user_id, b.flight_id, b.travel_date, b.seat,
                                    (SELECT COUNT(*) FROM bookings WHERE pnr = 'LEGACY-MIGRATION-PNR') AS booking_count,
                                    (SELECT COUNT(*) FROM passengers WHERE passenger_code = 'LEGACY-MIGRATION-PAX') AS passenger_count
                             FROM bookings b
@@ -93,6 +93,9 @@ class PassengerOwnershipMigrationTest {
                             """)) {
                 result.next();
                 assertNull(result.getObject("user_id"));
+                assertNull(result.getObject("flight_id"));
+                assertEquals("2026-11-15", result.getString("travel_date"));
+                assertEquals("12A", result.getString("seat"));
                 assertEquals(1, result.getInt("booking_count"));
                 assertEquals(1, result.getInt("passenger_count"));
             }

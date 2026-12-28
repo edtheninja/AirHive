@@ -128,7 +128,7 @@ class BookingControllerIntegrationTest {
                 AppUser other = createPassenger("booking-other");
 
                 Booking ownedBooking = createBooking("OWNEDPNR001", owner);
-                createBooking("OTHERPNR001", other);
+                Booking otherBooking = createBooking("OTHERPNR001", other);
                 createBooking("LEGACYPNR001", null);
 
                 mockMvc.perform(get("/api/bookings")
@@ -142,6 +142,18 @@ class BookingControllerIntegrationTest {
                                 .andExpect(jsonPath("$.length()").value(1))
                                 .andExpect(jsonPath("$[0].id").value(ownedBooking.getId().intValue()))
                                 .andExpect(jsonPath("$[0].pnr").value("OWNEDPNR001"));
+
+                mockMvc.perform(get("/api/bookings")
+                                .with(jwt()
+                                                .jwt(token -> token
+                                                                .subject(other.getUsername())
+                                                                .claim("userId", other.getId())
+                                                                .claim("role", "PASSENGER"))
+                                                .authorities(new SimpleGrantedAuthority("ROLE_PASSENGER"))))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.length()").value(1))
+                                .andExpect(jsonPath("$[0].id").value(otherBooking.getId().intValue()))
+                                .andExpect(jsonPath("$[0].pnr").value("OTHERPNR001"));
         }
 
         @Test
