@@ -28,6 +28,7 @@ import com.airhive.backend.entity.Airport;
 import com.airhive.backend.entity.Flight;
 import com.airhive.backend.entity.Route;
 import com.airhive.backend.exception.DuplicateResourceException;
+import com.airhive.backend.exception.FlightCreationConflictException;
 import com.airhive.backend.exception.ResourceNotFoundException;
 import com.airhive.backend.repository.AircraftRepository;
 import com.airhive.backend.repository.AirportRepository;
@@ -166,7 +167,7 @@ class FlightServiceTest {
                                 .thenReturn(true);
 
                 assertNotNull(assertThrows(
-                                DuplicateResourceException.class,
+                                FlightCreationConflictException.class,
                                 () -> flightService.createFlight(request)));
         }
 
@@ -341,7 +342,7 @@ class FlightServiceTest {
                                 .thenReturn(1L);
 
                 assertNotNull(assertThrows(
-                                DuplicateResourceException.class,
+                                FlightCreationConflictException.class,
                                 () -> flightService.createFlight(request)));
         }
 

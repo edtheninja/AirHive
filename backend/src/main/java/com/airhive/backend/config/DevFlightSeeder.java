@@ -5,18 +5,25 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 import com.airhive.backend.dto.FlightRequestDTO;
+import com.airhive.backend.exception.FlightCreationConflictException;
 import com.airhive.backend.repository.FlightRepository;
 import com.airhive.backend.service.FlightService;
 
 @Configuration
 @Profile("dev")
+@ConditionalOnProperty(name = "airhive.seed.flights", havingValue = "true", matchIfMissing = false)
 public class DevFlightSeeder {
+
+    private static final Logger log = LoggerFactory.getLogger(DevFlightSeeder.class);
 
     @Bean
     CommandLineRunner seedDevFlights(
@@ -94,6 +101,11 @@ public class DevFlightSeeder {
         );
         request.setStatus("SCHEDULED");
 
-        flightService.createFlight(request);
+        try {
+            flightService.createFlight(request);
+        } catch (FlightCreationConflictException conflict) {
+            log.warn("event=dev_flight_skipped flightNumber={} aircraftId={} departure={} reason=\"{}\"",
+                    flightNumber, aircraftId, departure, conflict.getMessage());
+        }
     }
 }

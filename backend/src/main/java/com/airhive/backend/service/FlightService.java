@@ -15,6 +15,7 @@ import com.airhive.backend.entity.Airport;
 import com.airhive.backend.entity.Flight;
 import com.airhive.backend.entity.Route;
 import com.airhive.backend.exception.DuplicateResourceException;
+import com.airhive.backend.exception.FlightCreationConflictException;
 import com.airhive.backend.exception.ResourceInUseException;
 import com.airhive.backend.exception.ResourceNotFoundException;
 import com.airhive.backend.mapper.FlightMapper;
@@ -86,7 +87,7 @@ public class FlightService {
                 if (flightRepository.existsByFlightNumber(
                                 request.getFlightNumber())) {
 
-                        throw new DuplicateResourceException(
+                        throw new FlightCreationConflictException(
                                         "Flight already exists: "
                                                         + request.getFlightNumber());
                 }
@@ -124,7 +125,7 @@ public class FlightService {
                                 request.getScheduledDeparture());
 
                 if (conflictCount > 0) {
-                        throw new DuplicateResourceException(
+                        throw new FlightCreationConflictException(
                                         "Aircraft is already scheduled for another flight during this time");
                 }
 
