@@ -40,6 +40,8 @@ spring:
    level:
     org.springframework.security: INFO      
 airhive:
+  seed:
+    flights: ${AIRHIVE_SEED_FLIGHTS:false}
   security:
     jwt:
       secret: ${AIRHIVE_JWT_SECRET}
