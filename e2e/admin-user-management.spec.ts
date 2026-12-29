@@ -75,11 +75,18 @@ test.describe("Admin user management", () => {
     await roleSelect.click();
     await page.getByRole("option", { name: "OPERATOR" }).click();
 
+    const saved = page.waitForResponse(
+      (response) =>
+        response.request().method() === "PATCH" &&
+        /^\/api\/users\/\d+\/role$/.test(new URL(response.url()).pathname),
+    );
     await page
       .getByRole("button", {
         name: `Save role for ${targetUsername}`,
       })
       .click();
+
+    expect((await saved).ok()).toBeTruthy();
 
     // Verify the role change.
     const userRow = page.locator("tr").filter({

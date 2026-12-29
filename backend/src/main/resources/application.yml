@@ -13,7 +13,7 @@ spring:
   datasource:
     url: ${AIRHIVE_DB_URL:jdbc:postgresql://localhost:5432/airhive}
     username: ${AIRHIVE_DB_USERNAME:airhive_user}
-    password: ${AIRHIVE_DB_PASSWORD:airhive_dev}
+    password: ${AIRHIVE_DB_PASSWORD:}
     driver-class-name: org.postgresql.Driver
     hikari:
       connection-timeout: 5000
