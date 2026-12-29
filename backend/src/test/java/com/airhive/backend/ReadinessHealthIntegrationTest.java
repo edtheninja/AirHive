@@ -37,7 +37,7 @@ class ReadinessHealthIntegrationTest {
             new PostgreSQLContainer<>("postgres:18.6")
                     .withDatabaseName("airhive")
                     .withUsername("airhive_user")
-                    .withPassword("airhive_dev")
+                    .withPassword(java.util.UUID.randomUUID().toString())
                     .withNetwork(DATABASE_NETWORK)
                     .withNetworkAliases("airhive-postgres");
 

@@ -43,3 +43,4 @@ dist-ssr
 observability/otel-collector.yml.bak
 observability/otel-collector.yml.before-metrics-debug
 observability/otel-collector.yml.pre-grafana.bak
+.neon

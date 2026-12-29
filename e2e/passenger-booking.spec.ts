@@ -25,8 +25,6 @@ test.describe("Passenger flight booking", () => {
 
     const flightButtons = page.locator("button[aria-pressed]");
 
-    await expect(flightButtons.first()).toBeVisible();
-
     await expect(flightButtons.first()).toBeVisible({
       timeout: 15000,
     });
