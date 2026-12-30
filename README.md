@@ -2,6 +2,11 @@
 
 ### Airline Operations & Management System
 
+**Controlled data provisioning · 30 December 2026**
+The [operator runbook](docs/runbooks/data-provisioning.md) covers the explicit backend command, dry-run, identity checks and the isolated browser rehearsal. Review the [India catalog and simulation assumptions](docs/data/reference-data.md) and [backup and account recovery procedure](docs/runbooks/production-recovery.md) before any import. Normal startup does not run the importer.
+
+The isolated V4 rehearsal verified 81 reference records, 183 additional synthetic records and zero inserts on repeat. All 461 Maven tests and nine Playwright tests passed. The production catalog remains empty pending separate authorization.
+
 AirHive is a full-stack airline operations management system designed to
 provide a centralized platform for managing flights, aircraft, airports,
 routes, passengers, crew, bookings, maintenance, analytics,

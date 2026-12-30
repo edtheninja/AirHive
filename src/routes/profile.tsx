@@ -74,7 +74,7 @@ function ProfilePage() {
 
   const permissions = [
     {
-      name: "View flights, routes and airports",
+      name: role === "PASSENGER" ? "Discover flights" : "View flights, routes and airports",
       allowed: Boolean(role),
     },
     {

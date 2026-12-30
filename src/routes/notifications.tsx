@@ -33,7 +33,10 @@ function NotificationsPage() {
       />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <NotificationsPanel limit={12} />
-        <SectionCard title="Delivery preferences" subtitle="Where operational alerts are sent">
+        <SectionCard
+          title="Example delivery preferences"
+          subtitle="Illustration only. These channels are not configured here."
+        >
           <ul className="space-y-3 text-sm">
             {[
               ["Ops control desk", "All events"],

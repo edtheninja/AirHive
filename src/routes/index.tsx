@@ -70,7 +70,9 @@ function Dashboard() {
 
 function OperationsDashboard() {
   const navigate = useNavigate();
-  const { kpis, flights } = useLiveOps();
+  const { kpis, flights, loading, error } = useLiveOps();
+  if (loading) return <p role="status">Loading operations...</p>;
+  if (error) return <p role="alert">{error}</p>;
   const flightStatusCounts = flights.reduce<Record<string, number>>((counts, flight) => {
     counts[flight.status] = (counts[flight.status] ?? 0) + 1;
     return counts;
@@ -94,7 +96,7 @@ function OperationsDashboard() {
           value={kpis.totalFlights}
           icon={PlaneTakeoff}
           tone="primary"
-          trend="Scheduled flights"
+          trend="All flight records"
         />
         <KpiCard
           index={1}
@@ -129,7 +131,7 @@ function OperationsDashboard() {
             title="Live flight operations"
             subtitle="Statuses refresh automatically from the operations feed."
           >
-            <FlightsTable flights={flights} />
+            {flights.length ? <FlightsTable flights={flights} /> : <p>No flights found.</p>}
           </SectionCard>
 
           <SectionCard
