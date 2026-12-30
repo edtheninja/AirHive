@@ -1,26 +1,9 @@
-import {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-  useEffect,
-  useCallback,
-  type ReactNode,
-} from "react";
+import { useMemo, useState, useEffect, useCallback, type ReactNode } from "react";
 import { disconnectWebSocket } from "@/lib/api/websocket";
 import { login as loginRequest, signup as signupRequest } from "./api";
 import { clearSession, getSession, saveSession, type AuthSession } from "./session";
 import type { LoginRequest, SignupRequest } from "./types";
-
-type AuthContextValue = {
-  session: AuthSession | null;
-  isAuthenticated: boolean;
-  login: (request: LoginRequest) => Promise<AuthSession>;
-  signup: (request: SignupRequest) => Promise<AuthSession>;
-  logout: () => void;
-};
-
-const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+import { AuthContext } from "./auth-context";
 
 type AuthProviderProps = {
   children: ReactNode;
@@ -85,14 +68,4 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
-
-export function useAuth() {
-  const context = useContext(AuthContext);
-
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-
-  return context;
 }

@@ -6,9 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
 
+import java.security.Principal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -66,6 +68,20 @@ class WebSocketAuthInterceptorTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> interceptor.preSend(message, channel));
+    }
+
+    @Test
+    void connectRegistersPrincipalForSubsequentSessionFrames() {
+        when(jwtDecoder.decode("valid-token")).thenReturn(createJwt("viewer", 10L, "VIEWER"));
+        mockCurrentUser(10L, "viewer", Role.VIEWER, true);
+        Message<?> message = createConnectMessage("Bearer valid-token");
+        var sessionUser = new AtomicReference<Principal>();
+        StompHeaderAccessor.getAccessor(message, StompHeaderAccessor.class)
+                .setUserChangeCallback(sessionUser::set);
+
+        interceptor.preSend(message, channel);
+
+        assertTrue(sessionUser.get() instanceof JwtAuthenticationToken);
     }
 
     @Test

@@ -9,6 +9,7 @@ import {
   HeadContent,
   Scripts,
   redirect,
+  type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { getSession } from "@/lib/auth/session";
 import { useEffect, type ReactNode } from "react";
@@ -18,8 +19,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { AppShell } from "@/components/ams/app-shell";
 import { LiveOpsProvider } from "@/lib/ams/live-ops";
 import { Toaster } from "@/components/ui/sonner";
-import { AuthProvider } from "@/lib/auth/auth-context";
-import { NotificationProvider } from "@/lib/notifications/notification-context";
+import { AuthProvider } from "@/lib/auth/auth-provider";
+import { NotificationProvider } from "@/lib/notifications/notification-provider";
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -42,11 +43,18 @@ function NotFoundComponent() {
   );
 }
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
-  console.error(error);
+function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
+
   useEffect(() => {
-    reportLovableError(error, { boundary: "tanstack_root_error_component" });
+    const normalizedError =
+      error instanceof Error ? error : new Error("Unexpected application error");
+
+    console.error(normalizedError);
+
+    reportLovableError(normalizedError, {
+      boundary: "tanstack_root_error_component",
+    });
   }, [error]);
 
   return (
@@ -84,31 +92,29 @@ export const Route = createRootRouteWithContext<{
   queryClient: QueryClient;
 }>()({
   beforeLoad: ({ location }) => {
-    if (
-      typeof window !== "undefined" &&
-      location.pathname !== "/login" &&
-      location.pathname !== "/signup" &&
-      !getSession()
-    ) {
-      throw redirect({ to: "/login" });
+    if (typeof window === "undefined") {
+      return {};
     }
 
     const session = getSession();
+    const pathname = location.pathname;
 
-    if (
-      typeof window !== "undefined" &&
-      location.pathname === "/users" &&
-      session?.role !== "ADMIN"
-    ) {
+    const publicRoutes = ["/login", "/signup"];
+    const passengerRoutes = ["/", "/bookings", "/profile"];
+
+    if (!session && !publicRoutes.includes(pathname)) {
+      throw redirect({ to: "/login" });
+    }
+
+    if (pathname === "/users" && session?.role !== "ADMIN") {
       throw redirect({ to: "/" });
     }
 
-    if (
-      session?.role === "PASSENGER" &&
-      !["/", "/bookings", "/profile"].includes(location.pathname)
-    ) {
+    if (session?.role === "PASSENGER" && !passengerRoutes.includes(pathname)) {
       throw redirect({ to: "/" });
     }
+
+    return {};
   },
 
   head: () => ({
