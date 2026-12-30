@@ -70,7 +70,7 @@ function PassengersPage() {
       animate="animate"
       className="mx-auto max-w-[1600px] space-y-6 py-6"
     >
-      <PageHeader title="Passengers" description="Manifest view across today's departures." />
+      <PageHeader title="Passengers" description="Manifest view across recorded flights." />
 
       <SectionCard
         title="Manifest"

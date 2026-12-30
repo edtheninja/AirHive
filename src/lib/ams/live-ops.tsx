@@ -133,6 +133,7 @@ export function LiveOpsProvider({ children }: { children: ReactNode }) {
         const delayedFlights = mappedFlights.filter((flight) => flight.status === "Delayed").length;
 
         const unavailableAircraftStatuses = new Set([
+          "INACTIVE",
           "GROUNDED",
           "MAINTENANCE",
           "OUT OF SERVICE",

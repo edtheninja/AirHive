@@ -106,7 +106,12 @@ export function FlightsTable({ flights }: { flights: Flight[] }) {
 
                   <td className="num px-3 py-3">{flight.destination}</td>
 
-                  <td className="num px-3 py-3">{flight.departure}</td>
+                  <td className="num px-3 py-3">
+                    {flight.departure}
+                    <div className="text-xs text-muted-foreground">
+                      {flight.scheduledDeparture.slice(0, 10)}
+                    </div>
+                  </td>
 
                   <td className="num px-3 py-3">{flight.arrival}</td>
 

@@ -12,7 +12,7 @@ export const Route = createFileRoute("/airports")({
       { title: "Airports & Stations — AirHive AMS" },
       {
         name: "description",
-        content: "Station status, terminal counts and daily movements across the network.",
+        content: "Station status, terminal information across the network.",
       },
       {
         property: "og:title",
@@ -20,7 +20,7 @@ export const Route = createFileRoute("/airports")({
       },
       {
         property: "og:description",
-        content: "Station status and daily movements across the network.",
+        content: "Station status and locations across the network.",
       },
     ],
   }),
@@ -54,7 +54,7 @@ function AirportsPage() {
       animate="animate"
       className="mx-auto max-w-[1600px] space-y-6 py-6"
     >
-      <PageHeader title="Airports" description="Station readiness and daily movement volumes." />
+      <PageHeader title="Airports" description="Airport codes, locations and station status." />
 
       {loading && (
         <div className="py-12 text-center text-sm text-muted-foreground">Loading airports...</div>
@@ -64,6 +64,10 @@ function AirportsPage() {
         <GlassCard className="p-5">
           <p className="text-sm text-destructive">{error}</p>
         </GlassCard>
+      )}
+
+      {!loading && !error && airports.length === 0 && (
+        <p className="text-sm text-muted-foreground">No airports found.</p>
       )}
 
       {!loading && !error && (
@@ -79,6 +83,7 @@ function AirportsPage() {
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="num text-2xl font-semibold">{airport.iataCode}</p>
+                    <p className="mt-1 text-sm font-medium">{airport.name}</p>
 
                     <p className="mt-1 text-sm text-muted-foreground">
                       {airport.city}, {airport.country}
@@ -92,7 +97,9 @@ function AirportsPage() {
 
                 <div className="mt-6 flex items-center justify-between text-xs">
                   <span className="text-muted-foreground">
-                    <span className="num text-foreground">{airport.terminalCount}</span> terminals
+                    {airport.terminalCount > 0
+                      ? `${airport.terminalCount} terminals`
+                      : "Terminals unknown"}
                   </span>
 
                   <span className="text-muted-foreground">

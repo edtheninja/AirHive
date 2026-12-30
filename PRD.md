@@ -88,6 +88,12 @@ All 17 requirements in this section are mandatory for R1. The verification table
 | A03 | Verify controlled administrator provisioning and governance. Remove any reliance on shared development passwords from pilot deployments. | No public path grants staff privileges. Bootstrap is disabled after first use. Concurrent changes cannot leave zero enabled admins. Self-disable and self-demotion follow a documented protective policy. Successful changes record actor, target, time and outcome. |
 | A04 | Define how existing times, bookings and seat labels map to the new model. Rehearse migration and recovery on sanitized data. | Every original row has a recorded disposition. The reconciliation shows no lost PNRs, broadened ownership or unexplained changes to dates. An operator can restore the rehearsal database. |
 
+### Provisioning checkpoint · 30 December 2026
+
+The [isolated rehearsal](docs/runbooks/data-provisioning.md) verified 25 stations, eight types and 48 proposed routes plus a separate local demo with 120 dated flights. A repeat skipped all 264 primary rows. The rehearsal exercised rollback, restore, ownership and live updates. Maven passed 461 tests and Playwright passed nine. Production reference loading requires a verified backup, reviewed catalog and explicit approval. No production import was performed.
+
+The simulation retains V4 flight-number uniqueness and local timestamps. Phase 17 must introduce dated leg identity, airport time zones, aircraft performance and range checks, timed maintenance and crew duty constraints. Preserve Phase 16 ownership and reconcile historical bookings explicitly. See the [data limitations](docs/data/reference-data.md).
+
 ### Phase 17 · Publish dated flights and plan aircraft rotations
 
 | ID | Requirement | Acceptance condition |
@@ -244,6 +250,10 @@ Keep Phases 1–15 as historical milestones with their actual recorded status. T
 | **25 · Interoperability** | Teams can import a partner schedule or operational update and inspect accepted and rejected records. | Each enabled adapter has versioned examples, validation, replay protection, provenance, out-of-order tests and a review queue. Simulation data is clearly identified and isolated. |
 | **26 · Deployment readiness** | Operators can measure service health, control privileged access and recover from a failed rollout. | Agreed service objectives and recovery targets are demonstrated in staging. Staff MFA, secret rotation, backup restoration, failover, alert delivery and rollback are exercised. |
 | **27 · Optional decision support** | Staff can review forecasts or ranked alternatives alongside reasons and uncertainty. | Compare with the deterministic rules on held-out scenarios. Require a documented benefit, a working fallback and human approval. Defer rollout if evaluation is inconclusive. |
+
+### Separate security milestone · Account recovery
+
+Add authenticated password change with current credential verification and secure forgotten-password recovery. Use uniform responses to prevent account discovery, short-lived single-use recovery tokens stored as hashes, per-account and per-source rate limits, and auditable request, completion and revocation events without secrets. Invalidate existing HTTP sessions and WebSocket access after a password change. Test replay, expiry, simultaneous redemption, abuse limits and last-administrator protection. Until then follow [privileged access recovery](docs/runbooks/production-recovery.md).
 
 ### Recovery scenario
 
