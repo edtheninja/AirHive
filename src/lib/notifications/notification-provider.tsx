@@ -1,12 +1,4 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import {
   clearNotifications,
@@ -18,19 +10,7 @@ import {
 } from "../api/notifications";
 import { useAuth } from "../auth/auth-context";
 import { connectToNotificationUpdates } from "../api/websocket";
-
-type NotificationContextValue = {
-  notifications: Notification[];
-  unreadCount: number;
-  loading: boolean;
-  error: string | null;
-  refresh: () => Promise<void>;
-  markAsRead: (id: number) => Promise<void>;
-  markAllAsRead: () => Promise<void>;
-  clearAllNotifications: () => Promise<void>;
-};
-
-const NotificationContext = createContext<NotificationContextValue | undefined>(undefined);
+import { NotificationContext } from "./notification-context";
 
 type NotificationProviderProps = {
   children: ReactNode;
@@ -45,9 +25,11 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (!isAuthenticated) {
+    // Notification history is staff-only. Passenger live updates use their private topic.
+    if (!isAuthenticated || session?.role === "PASSENGER") {
       setNotifications([]);
       setUnreadCount(0);
+      setError(null);
       return;
     }
 
@@ -67,7 +49,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     } finally {
       setLoading(false);
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, session?.role]);
 
   useEffect(() => {
     void refresh();
@@ -168,14 +150,4 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
   );
 
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>;
-}
-
-export function useNotifications() {
-  const context = useContext(NotificationContext);
-
-  if (!context) {
-    throw new Error("useNotifications must be used within a NotificationProvider");
-  }
-
-  return context;
 }

@@ -44,7 +44,11 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
             Message<?> message,
             MessageChannel channel) {
 
-        StompHeaderAccessor accessor = StompHeaderAccessor.wrap(message);
+        // Spring attaches its session user callback to the original CONNECT accessor.
+        StompHeaderAccessor accessor = StompHeaderAccessor.getAccessor(message, StompHeaderAccessor.class);
+        if (accessor == null || !accessor.isMutable()) {
+            accessor = StompHeaderAccessor.wrap(message);
+        }
         StompCommand command = accessor.getCommand();
 
         if (StompCommand.CONNECT.equals(command)) {

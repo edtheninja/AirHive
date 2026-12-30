@@ -75,7 +75,9 @@ export function LiveOpsProvider({ children }: { children: ReactNode }) {
   const [flights, setFlights] = useState<Flight[]>([]);
   const [aircraft, setAircraft] = useState<ApiAircraft[]>([]);
   const { notifications: apiNotifications } = useNotifications();
-  const { isAuthenticated } = useAuth();
+  const { session } = useAuth();
+  const canViewOperations =
+    session?.role === "ADMIN" || session?.role === "OPERATOR" || session?.role === "VIEWER";
   const notifications = useMemo<OpsNotification[]>(
     () =>
       apiNotifications.map((notification) => ({
@@ -101,7 +103,7 @@ export function LiveOpsProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!canViewOperations) {
       setFlights([]);
       setAircraft([]);
       setLoading(false);
@@ -166,7 +168,7 @@ export function LiveOpsProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated]);
+  }, [canViewOperations]);
 
   useEffect(() => {
     setKpis((current) => ({
@@ -178,7 +180,7 @@ export function LiveOpsProvider({ children }: { children: ReactNode }) {
   }, [flights]);
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    if (!canViewOperations) {
       return;
     }
     const handleFlightEvent = (event: FlightEvent) => {
@@ -208,7 +210,7 @@ export function LiveOpsProvider({ children }: { children: ReactNode }) {
     return () => {
       disconnect();
     };
-  }, [isAuthenticated]);
+  }, [canViewOperations]);
 
   const value = useMemo<LiveOpsValue>(
     () => ({
