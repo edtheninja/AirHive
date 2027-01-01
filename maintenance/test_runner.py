@@ -20,6 +20,7 @@ from database import (
 from runner import (
     Identity,
     approval,
+    failure_category,
     pair,
     provision,
     restore,
@@ -139,3 +140,17 @@ class Safety(unittest.TestCase):
             verify_archive(vault, "test-case", key)
         vault.connect.assert_called_once_with()
         vault.tool.assert_not_called()
+
+    def test_sanitized_failure_categories(self):
+        for error, label in [
+            (
+                b"Import committed. Cache eviction failed.",
+                "committed, cache eviction failed",
+            ),
+            (b"Provisioning failed: QueryTimeoutException.", "QueryTimeoutException"),
+            (b"unrecognized", "unclassified failure"),
+        ]:
+            result = subprocess.CompletedProcess(
+                [], 1, stderr=error + b" private detail"
+            )
+            self.assertEqual(failure_category(result), label)

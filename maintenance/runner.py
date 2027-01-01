@@ -339,6 +339,29 @@ def health_rehearsal(db, pool, jar):
             raise Guard("recovery health timeout")
 
 
+def failure_category(result):
+    # Do not include arbitrary output. A failed cache clear can follow a commit.
+    if b"Import committed. Cache eviction failed." in result.stderr:
+        return "committed, cache eviction failed"
+    if b"invalid=1 Verify enabled ADMIN" in result.stderr:
+        return "administrator rejected"
+    if result.returncode == 0:
+        return "unexpected report"
+    for name in (
+        "RedisConnectionFailureException",
+        "QueryTimeoutException",
+        "CannotAcquireLockException",
+        "DataIntegrityViolationException",
+        "CannotCreateTransactionException",
+        "DataAccessResourceFailureException",
+        "BeanCreationException",
+        "ApplicationContextException",
+    ):
+        if ("Provisioning failed: " + name + ".").encode() in result.stderr:
+            return name
+    return "unclassified failure"
+
+
 def provision(jar, env, mode, expected):
     verify_jar(jar)
     started = time.monotonic()
@@ -353,10 +376,11 @@ def provision(jar, env, mode, expected):
     report = "planned={} inserted={} skipped={} conflicting=0 invalid=0".format(
         *expected
     )
-    require(
-        r.returncode == 0 and rows == [report.encode()],
-        mode + " failed or unexpected result",
-    )
+    if r.returncode != 0 or rows != [report.encode()]:
+        raise Guard(
+            f"{mode} exit={r.returncode} {failure_category(r)} "
+            f"expected_report={rows == [report.encode()]} elapsed={time.monotonic() - started:.2f}s"
+        )
     print(mode, report, "%.2fs" % (time.monotonic() - started), flush=True)
 
 
