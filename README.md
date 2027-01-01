@@ -7,6 +7,8 @@ The [operator runbook](docs/runbooks/data-provisioning.md) covers the explicit b
 
 The isolated V4 rehearsal verified 81 reference records, 183 additional synthetic records and zero inserts on repeat. All 461 Maven tests and nine Playwright tests passed. The production catalog remains empty pending separate authorization.
 
+The [Render Free maintenance runbook](docs/runbooks/production-maintenance.md) covers the opt-in runner, encrypted vault, isolated restoration and external approvals. The production service still uses the normal image. The longest isolated hold exceeded 20 minutes. The proposed 30-minute outage still needs a timed deployment and rollback rehearsal.
+
 AirHive is a full-stack airline operations management system designed to
 provide a centralized platform for managing flights, aircraft, airports,
 routes, passengers, crew, bookings, maintenance, analytics,

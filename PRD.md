@@ -88,6 +88,10 @@ All 17 requirements in this section are mandatory for R1. The verification table
 | A03 | Verify controlled administrator provisioning and governance. Remove any reliance on shared development passwords from pilot deployments. | No public path grants staff privileges. Bootstrap is disabled after first use. Concurrent changes cannot leave zero enabled admins. Self-disable and self-demotion follow a documented protective policy. Successful changes record actor, target, time and outcome. |
 | A04 | Define how existing times, bookings and seat labels map to the new model. Rehearse migration and recovery on sanitized data. | Every original row has a recorded disposition. The reconciliation shows no lost PNRs, broadened ownership or unexplained changes to dates. An operator can restore the rehearsal database. |
 
+### Production maintenance preparation · 1 January 2027
+
+The [maintenance runner](docs/runbooks/production-maintenance.md) is a candidate for a temporary backend release. Acceptance requires verified writer suspension, seven-day encrypted retention, independently checked restore, two explicit approvals and restart protection. Two synthetic imports per CPU budget inserted 81 records and skipped all 81 on repeat. At 512 MiB the two maintenance holds took 91–96 seconds at 0.5 CPU and 971–1,218 seconds at 0.1 CPU. These times exclude normal service startup. Synthetic testing does not authorize deployment. Production remains gated on free resource headroom, private release delivery, vault and recovery access, and a timed rollback rehearsal.
+
 ### Provisioning checkpoint · 30 December 2026
 
 The [isolated rehearsal](docs/runbooks/data-provisioning.md) verified 25 stations, eight types and 48 proposed routes plus a separate local demo with 120 dated flights. A repeat skipped all 264 primary rows. The rehearsal exercised rollback, restore, ownership and live updates. Maven passed 461 tests and Playwright passed nine. Production reference loading requires a verified backup, reviewed catalog and explicit approval. No production import was performed.
