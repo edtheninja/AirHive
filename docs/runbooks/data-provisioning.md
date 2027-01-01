@@ -43,6 +43,8 @@ Expect 264 primary rows on a fresh catalog or 183 additions with 81 reference ro
 
 ## Future production reference import
 
+For the current Render Free service use the [maintenance procedure](production-maintenance.md). The direct commands below describe the underlying utility for a separately approved protected host with private Redis access. Never run a second importer alongside the runner. Use the inventory queries below for independent verification.
+
 **Requires separate authorization.** Use the reviewed artifact in a one-off protected environment. Do not add import credentials to Render, Vite, source files or CLI arguments. Check the Render bootstrap variables and password file have been removed. Leave the deployed service profiles unchanged. For this command inject DATABASE_URL and DATABASE_URL_UNPOOLED from the same project, AIRHIVE_JWT_SECRET, AIRHIVE_REDIS_HOST, AIRHIVE_REDIS_PORT, AIRHIVE_IMPORT_ADMIN and AIRHIVE_IMPORT_ADMIN_PASSWORD securely. The Neon adapter requires matching pooled and direct endpoints and verifies TLS. Confirm trust roots and Redis access. Disable dev seeders. Only the one-off process uses the following settings.
 
 ```bash

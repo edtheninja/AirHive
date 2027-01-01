@@ -1,5 +1,7 @@
 # Production recovery and privileged access
 
+For Render Free use the [maintenance backup and restore workflow](production-maintenance.md) with a separate restricted vault, offline age identity and seven-day retention. Keep the isolated recovery database protected until reconciliation. The filesystem alternative below requires a separately approved encrypted environment. Never use the Render ephemeral filesystem or a developer workstation for a production dump.
+
 ## Before changing the reference catalog
 
 Obtain approval, record the artifact hash and change window, pause writers and verify both endpoints in the [import runbook](data-provisioning.md). Confirm a usable Neon recovery point and retention period. Run from a protected host with PostgreSQL 18 tools. Configure libpq through a protected service definition and passfile or secret manager. The production service must use the direct endpoint with TLS verification. Store the dump in restricted encrypted storage with a retention policy. Never copy it to a developer workstation or commit it.
