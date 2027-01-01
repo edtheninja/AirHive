@@ -13,11 +13,6 @@ if [[ ${1:-} == container ]]; then
     kill "$1"
     wait "$1" || true
   }
-  for pair in 5432:source 5433:recovery 5434:vault 6379:cache; do
-    remote=5432
-    if [[ $pair == 6379:* ]]; then remote=6379; fi
-    socat "TCP4-LISTEN:${pair%:*},bind=127.0.0.1,fork,reuseaddr" "TCP4:${pair#*:}:$remote" &
-  done
   export PGHOST=127.0.0.1 PGUSER=postgres PGPASSWORD="$POSTGRES_PASSWORD" PGPORT=5432
   export AIRHIVE_DB_USERNAME="$PGUSER" AIRHIVE_DB_PASSWORD="$PGPASSWORD"
   export AIRHIVE_REDIS_HOST=127.0.0.1 AIRHIVE_REDIS_PORT=6379

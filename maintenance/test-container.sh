@@ -8,7 +8,7 @@ tmp=$(mktemp -d)
 id="airhive-test-$(openssl rand -hex 8)"
 image="airhive-test:$id"
 cleanup() {
-  for service in app source recovery vault cache; do
+  for service in app bridge source recovery vault cache; do
     docker rm -fv "$id-$service" >/dev/null 2>&1 || true
   done
   docker network rm "$id" >/dev/null 2>&1 || true
@@ -54,8 +54,17 @@ done
   # Only the local fixture omits the Neon installation guard.
   sed -n '/^CREATE SCHEMA/,$p' maintenance/vault.sql | sed '/^COMMIT/d'
 } | docker exec -i "$id-vault" psql -Xq -v ON_ERROR_STOP=1 -v worker=worker -v operator=approver -v verifier=verifier -U postgres airhive_demo_vault
+# Keep the test-only proxies out of the application cgroup. Share only
+# their internal network namespace, never the host network or process IDs.
+docker run -d --name "$id-bridge" --network "$id" --entrypoint bash "$image" -ec '
+  for pair in 5432:source 5433:recovery 5434:vault 6379:cache; do
+    remote=5432
+    if [[ $pair == 6379:* ]]; then remote=6379; fi
+    socat "TCP4-LISTEN:${pair%:*},bind=127.0.0.1,fork,reuseaddr" "TCP4:${pair#*:}:$remote" &
+  done
+  wait -n' >/dev/null
 echo "Application budget $cpu CPU, 512 MiB"
-docker run --name "$id-app" --network "$id" --memory=512m --memory-swap=512m --cpus="$cpu" \
+docker run --name "$id-app" --network "container:$id-bridge" --memory=512m --memory-swap=512m --cpus="$cpu" \
   -e POSTGRES_PASSWORD -e WORKER_PASSWORD -e OPERATOR_PASSWORD -e VERIFIER_PASSWORD \
   -v "$tmp/fixtures:/fixtures:ro" --entrypoint bash "$image" -ec '
     cd "$(mktemp -d)"
