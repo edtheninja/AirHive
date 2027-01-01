@@ -21,6 +21,9 @@ if [[ ${1:-} == container ]]; then
   export AIRHIVE_JWT_SECRET="$(openssl rand -hex 32)"
 else
   source scripts/isolated-services.sh
+  bash maintenance/compile-preflight.sh "$AIRHIVE_JAR" "$work/preflight"
+  ln -s "$AIRHIVE_JAR" "$work/app.jar"
+  export AIRHIVE_JAR="$work/app.jar"
   createdb "$db"
   createdb airhive_demo_restore
   createdb airhive_demo_vault

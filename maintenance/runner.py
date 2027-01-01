@@ -365,8 +365,21 @@ def failure_category(result):
 def provision(jar, env, mode, expected):
     verify_jar(jar)
     started = time.monotonic()
+    command = [*JAVA, jar, "provision"]
+    if mode == "apply":
+        # Keep the same classloader for the preflight and Spring. Do not alter
+        # the application connection deadlines or skip its own cache checks.
+        command = [
+            *JAVA[:-1],
+            "-Dloader.main=airhive.maintenance.RedisPreflight",
+            f"-Dloader.path={Path(jar).parent / 'preflight'}",
+            "-cp",
+            jar,
+            "org.springframework.boot.loader.launch.PropertiesLauncher",
+            "provision",
+        ]
     r = subprocess.run(
-        [*JAVA, jar, "provision"],
+        command,
         capture_output=True,
         timeout=420,
         check=False,
@@ -376,10 +389,11 @@ def provision(jar, env, mode, expected):
     report = "planned={} inserted={} skipped={} conflicting=0 invalid=0".format(
         *expected
     )
-    if r.returncode != 0 or rows != [report.encode()]:
+    ready = mode != "apply" or b"Redis preflight passed" in r.stdout.splitlines()
+    if r.returncode != 0 or rows != [report.encode()] or not ready:
         raise Guard(
             f"{mode} exit={r.returncode} {failure_category(r)} "
-            f"expected_report={rows == [report.encode()]} elapsed={time.monotonic() - started:.2f}s"
+            f"preflight={ready} expected_report={rows == [report.encode()]} elapsed={time.monotonic() - started:.2f}s"
         )
     print(mode, report, "%.2fs" % (time.monotonic() - started), flush=True)
 

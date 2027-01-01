@@ -18,7 +18,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 mkdir "$tmp/context" "$tmp/fixtures"
-cp maintenance/{Dockerfile,runner.py,database.py,requirements.txt,entrypoint.sh} "$tmp/context"
+cp maintenance/{Dockerfile,RedisPreflight.java,compile-preflight.sh,runner.py,database.py,requirements.txt,entrypoint.sh} "$tmp/context"
 cp backend/target/backend-0.0.1-SNAPSHOT.jar "$tmp/context/app.jar"
 # Test-only TCP bridges preserve the unmodified JAR's loopback validation.
 cat >> "$tmp/context/Dockerfile" <<'BUILD'
@@ -72,6 +72,7 @@ docker run --name "$id-app" --network "container:$id-bridge" --memory=512m --mem
     cp /fixtures/* maintenance/
     ln -s /app/app.jar backend/target/backend-0.0.1-SNAPSHOT.jar
     for f in runner.py database.py entrypoint.sh; do ln -s "/app/$f" maintenance/; done
+    ln -s /app/preflight backend/target/preflight
     export HOME=/tmp
     trap "cat /sys/fs/cgroup/memory.peak /sys/fs/cgroup/memory.events /sys/fs/cgroup/cpu.stat" EXIT
     bash maintenance/rehearse.sh container'

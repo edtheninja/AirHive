@@ -154,3 +154,25 @@ class Safety(unittest.TestCase):
                 [], 1, stderr=error + b" private detail"
             )
             self.assertEqual(failure_category(result), label)
+
+    @patch("runner.verify_jar")
+    @patch("runner.subprocess.run")
+    def test_success_report_requires_redis_preflight_on_apply(self, run, _):
+        report = b"planned=81 inserted=81 skipped=0 conflicting=0 invalid=0\n"
+        run.return_value = subprocess.CompletedProcess([], 0, stdout=report, stderr=b"")
+        with self.assertRaisesRegex(Guard, "preflight=False"):
+            provision("/app/app.jar", {}, "apply", (81, 81, 0))
+        command = run.call_args.args[0]
+        self.assertIn("-Dloader.main=airhive.maintenance.RedisPreflight", command)
+        self.assertEqual(command[-1], "provision")
+        self.assertEqual(run.call_args.kwargs["timeout"], 420)
+
+    @patch("runner.verify_jar")
+    @patch("runner.subprocess.run")
+    def test_preview_uses_unmodified_jar_entrypoint(self, run, _):
+        report = b"planned=81 inserted=0 skipped=0 conflicting=0 invalid=0\n"
+        run.return_value = subprocess.CompletedProcess([], 0, stdout=report, stderr=b"")
+        provision("/app/app.jar", {}, "dry-run", (81, 0, 0))
+        self.assertEqual(
+            run.call_args.args[0][-3:], ["-jar", "/app/app.jar", "provision"]
+        )
